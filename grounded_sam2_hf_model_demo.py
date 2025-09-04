@@ -26,6 +26,7 @@ parser.add_argument("--sam2-model-config", default="configs/sam2.1/sam2.1_hiera_
 parser.add_argument("--output-dir", default="outputs/grounded_sam2_hf_demo")
 parser.add_argument("--no-dump-json", action="store_true")
 parser.add_argument("--force-cpu", action="store_true")
+parser.add_argument("--threshold", type=float, default=0.2, help="Detection threshold for Grounding DINO")
 args = parser.parse_args()
 
 GROUNDING_MODEL = args.grounding_model
@@ -74,14 +75,20 @@ inputs = processor(images=image, text=text, return_tensors="pt").to(DEVICE)
 with torch.no_grad():
     outputs = grounding_model(**inputs)
 
+# results = processor.post_process_grounded_object_detection(
+#     outputs,
+#     inputs.input_ids,
+#     box_threshold=0.4,
+#     text_threshold=0.3,
+#     target_sizes=[image.size[::-1]]
+# )
 results = processor.post_process_grounded_object_detection(
     outputs,
     inputs.input_ids,
-    box_threshold=0.4,
-    text_threshold=0.3,
+    # threshold=0.2, # Use a single threshold
+    threshold=args.threshold,
     target_sizes=[image.size[::-1]]
 )
-
 """
 Results is a list of dict with the following structure:
 [
